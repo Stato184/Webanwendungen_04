@@ -1,15 +1,15 @@
 /* Mobile First: Basis = Smartphone (ab ca. 360 px), Erweiterungen unten per min-width. */
 
-:host { display: block; min-height: 100dvh; }
+:host { display: block; }
 
 /* ---------- Lobby ---------- */
 .lobby {
   max-width: 420px;
   margin: 0 auto;
-  padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  padding: calc(16px + var(--ion-safe-area-top, 0px)) 16px calc(20px + var(--ion-safe-area-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 .hero { text-align: center; }
 .lobby h1 { margin: 0; font-size: 2rem; }
@@ -18,49 +18,30 @@
   margin: 0; padding: 12px; border-radius: 10px;
   background: #1e1e2a; color: #c8c8d8; font-size: .9rem; line-height: 1.45;
 }
-.mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #1e1e2a; }
-.mode button {
-  min-height: 44px; border: 0; border-radius: 9px;
-  background: transparent; color: #9a9ab0; font-size: .95rem; font-weight: 600;
-}
-.mode button.active { background: #7c4dff; color: #fff; }
-.lobby label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: #9a9ab0; }
 .label { font-size: .9rem; color: #9a9ab0; }
-.lobby input {
-  font-size: 1rem; /* mind. 16px, sonst zoomt iOS beim Fokus */
-  padding: 14px 12px; border-radius: 10px;
-  border: 1px solid #3a3a4c; background: #1e1e2a; color: inherit;
-}
 .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .team-btn {
-  font-size: 1.05rem; font-weight: 600; min-height: 56px; border-radius: 12px;
-  border: 4px solid transparent; opacity: .55;
+  margin: 0; height: 56px; font-weight: 600;
+  --border-radius: 12px;
+  --border-width: 4px; --border-style: solid; --border-color: transparent;
+  opacity: .55;
 }
-.team-btn.selected { opacity: 1; border-color: #fff; }
-.start {
-  margin-top: 4px; font-size: 1.15rem; font-weight: 700; min-height: 56px;
-  border: 0; border-radius: 12px; background: #7c4dff; color: #fff;
-}
-.start:disabled { opacity: .6; }
-.error {
-  margin: 0; padding: 10px 12px; border-radius: 10px;
-  background: #3b1c22; color: #ff9a9a; font-size: .9rem; line-height: 1.4;
-}
+.team-btn.selected { opacity: 1; --border-color: #fff; }
+.error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #3b1c22; font-size: .9rem; line-height: 1.4; }
 .demo-note { margin: 0; text-align: center; font-size: .8rem; color: #7a7a90; }
 
 /* ---------- Spiel ---------- */
 .game {
-  --chrome: 148px; /* Platz für Kopfzeile + Fußzeile */
-  height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: env(safe-area-inset-top) 6px env(safe-area-inset-bottom);
+  padding: var(--ion-safe-area-top, 0px) 6px var(--ion-safe-area-bottom, 0px);
   gap: 6px;
 }
 
 .banner {
-  position: fixed; top: env(safe-area-inset-top); left: 8px; right: 8px; z-index: 5;
+  position: fixed; top: var(--ion-safe-area-top, 0px); left: 8px; right: 8px; z-index: 5;
   padding: 8px 12px; border-radius: 10px;
   background: #3b1c22; color: #ff9a9a; font-size: .8rem; text-align: center;
 }
@@ -92,20 +73,41 @@
 .score strong { font-size: 1.15rem; line-height: 1.1; }
 .score small { font-size: .7rem; opacity: .9; }
 
-.grid {
+/*
+ * Spielbrett: füllt den Rest des Bildschirms. Das Raster bleibt immer 12 x 12.
+ * Handy: Die Felder dürfen höher als breit sein (höchstens --max-ratio),
+ * damit der Platz auf hohen, schmalen Bildschirmen genutzt wird.
+ * Breite Bildschirme (ab 600 px, siehe unten): quadratische Felder,
+ * so groß, wie die verfügbare Höhe oder Breite es erlaubt.
+ */
+.board {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
   display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
+  place-items: center;
+}
+.grid {
+  --max-ratio: 1.5;
+  --side: min(100cqw, 560px);
+  width: min(var(--side), 100cqh);
+  height: min(100cqh, calc(var(--side) * var(--max-ratio)));
+  display: grid;
+  /* gleich große Spalten UND Zeilen, unabhängig vom Inhalt */
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--n), minmax(0, 1fr));
   gap: 2px;
-  /* quadratisch; begrenzt durch Breite UND Resthöhe, damit kein Scrollen nötig ist */
-  width: min(100%, calc(100dvh - var(--chrome)));
-  aspect-ratio: 1;
   touch-action: none; /* kein Zoomen/Scrollen beim schnellen Tippen */
 }
 .cell {
   position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; overflow: hidden;
   padding: 0; margin: 0;
   border: 0; border-radius: 4px;
-  font-size: clamp(.55rem, 2.6vw, .9rem);
+  line-height: 1;
+  font-size: clamp(.6rem, 3.4vw, 1.05rem);
   font-weight: 700;
   touch-action: none;
 }
@@ -118,44 +120,72 @@
 }
 footer { font-size: .75rem; color: #9a9ab0; padding-bottom: 6px; text-align: center; }
 
-/* ---------- Endbildschirm ---------- */
-.overlay {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, .78);
-  display: flex; align-items: flex-end; justify-content: center; /* auf dem Handy als Bottom-Sheet */
-  padding: 12px;
+/* ---------- Endbildschirm (Vollbild-Modal) ---------- */
+ion-modal.end-modal {
+  --width: 100%;
+  --height: 100%;
+  --border-radius: 0;
+  --background: #14141c;
 }
-.dialog {
-  width: min(100%, 420px); background: #1e1e2a; border-radius: 16px;
-  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; gap: 10px;
+.end {
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(28px + var(--ion-safe-area-top, 0px)) 20px calc(20px + var(--ion-safe-area-bottom, 0px));
+  max-width: 520px;
+  margin: 0 auto;
 }
-.dialog h2 { margin: 0; text-align: center; }
-.reason { margin: 0; text-align: center; font-size: .85rem; color: #9a9ab0; }
-.result { margin: 0; text-align: center; font-size: 1.3rem; font-weight: 700; }
-.dialog ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.dialog li {
-  display: flex; justify-content: space-between;
-  padding: 10px 12px; background: #2a2a38; border-left: 6px solid; border-radius: 6px;
+.end-reason { margin: 0; text-align: center; font-size: .85rem; color: #9a9ab0; }
+.end-headline { margin: 0; text-align: center; font-size: 1.8rem; line-height: 1.2; }
+.end-banner {
+  padding: 18px 12px; border-radius: 14px;
+  text-align: center; font-size: 1.35rem; font-weight: 700;
 }
+.end-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.end-list li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px; border-radius: 10px; background: #1e1e2a;
+  border: 2px solid transparent;
+}
+.end-list li.me { border-color: #fff; }
+.end-list .name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.end-list .name em { font-style: normal; font-weight: 400; font-size: .8rem; color: #9a9ab0; }
+.end-list .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.end-list .bar { height: 10px; border-radius: 5px; background: #2a2a38; overflow: hidden; }
+.end-list .bar i { display: block; height: 100%; border-radius: 5px; }
+.end-list b { min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; font-size: 1.2rem; }
+.end-btn { margin-top: auto; }
 
 /* ---------- Größere Bildschirme (Tablet / Desktop) ---------- */
 @media (min-width: 600px) {
   .lobby { padding-top: 48px; gap: 16px; }
   .lobby h1 { font-size: 2.6rem; }
-  .game { --chrome: 120px; }
   .top {
     grid-template-columns: auto auto 1fr;
     grid-template-areas: 'brand time scores';
     gap: 12px;
   }
   .time { font-size: 1.9rem; }
-  .cell { font-size: .95rem; }
-  .overlay { align-items: center; }
+
+  /* Quadratische Felder, so groß wie möglich (begrenzt durch Breite oder Höhe) */
+  .grid {
+    --max-ratio: 1;
+    --side: 100cqw;
+    gap: 3px;
+  }
+  .cell {
+    border-radius: 6px;
+    font-size: clamp(.9rem, 3.2cqmin, 1.8rem);
+  }
 }
 
 /* Sehr niedrige Bildschirme (Querformat am Handy) */
 @media (max-height: 520px) {
-  .game { --chrome: 96px; }
   .brand, footer { display: none; }
   .top {
     grid-template-columns: auto 1fr;

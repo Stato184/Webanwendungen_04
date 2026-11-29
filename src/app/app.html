@@ -1,134 +1,147 @@
-@switch (game().phase()) {
+<ion-app>
+  <ion-content [scrollY]="inLobby()" [fullscreen]="true">
 
-  @case ('lobby') {
-    <main class="lobby">
-      <header class="hero">
-        <h1>⚔️ Tap War</h1>
-        <p class="tagline">Vier Teams, ein Raster, drei Minuten.</p>
-      </header>
+    @if (inLobby()) {
+      <main class="lobby">
+        <header class="hero">
+          <h1>⚔️ Tap War</h1>
+          <p class="tagline">Vier Teams, ein Raster, drei Minuten.</p>
+        </header>
 
-      <p class="intro">
-        Tippe so schnell du kannst auf Felder, um sie für dein Team zu erobern.
-        Wer auf einem Feld die meisten Tipps hat, besitzt es. Bei 30 Tipps ist
-        es endgültig gewonnen. Am Ende siegt das Team mit den meisten Feldern.
-      </p>
+        <p class="intro">
+          Tippe so schnell du kannst auf Felder, um sie für dein Team zu erobern.
+          Wer auf einem Feld die meisten Tipps hat, besitzt es. Bei 30 Tipps ist
+          es endgültig gewonnen. Am Ende siegt das Team mit den meisten Feldern.
+        </p>
 
-      <div class="mode" role="group" aria-label="Spielmodus">
-        <button type="button" [class.active]="mode() === 'online'" (click)="mode.set('online')">
-          Online
-        </button>
-        <button type="button" [class.active]="mode() === 'local'" (click)="mode.set('local')">
-          Demo mit Bots
-        </button>
-      </div>
+        <ion-segment [value]="mode()" (ionChange)="onMode($event)" aria-label="Spielmodus">
+          <ion-segment-button value="online"><ion-label>Online</ion-label></ion-segment-button>
+          <ion-segment-button value="local"><ion-label>Demo mit Bots</ion-label></ion-segment-button>
+        </ion-segment>
 
-      <label>
-        Name
-        <input type="text" [attr.maxlength]="maxName" placeholder="Dein Name"
-               [value]="nameInput()" (input)="onName($event)">
-      </label>
+        <ion-input label="Name" labelPlacement="stacked" fill="outline"
+                   placeholder="Dein Name" [maxlength]="maxName"
+                   [value]="nameInput()" (ionInput)="onName($event)"></ion-input>
 
-      @if (mode() === 'online') {
-        <label>
-          Raumcode
-          <input type="text" maxlength="30" placeholder="z. B. room_mmustermann"
-                 autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
-                 [value]="roomInput()" (input)="onRoom($event)">
-        </label>
-      }
-
-      <div class="label">Team wählen</div>
-      <div class="teams">
-        @for (t of teamIds; track t) {
-          <button type="button" class="team-btn"
-                  [class.selected]="teamInput() === t"
-                  [style.background]="colors[t]" [style.color]="texts[t]"
-                  (click)="teamInput.set(t)">
-            {{ names[t] }}
-          </button>
-        }
-      </div>
-
-      @if (error(); as msg) {
-        <p class="error" role="alert">{{ msg }}</p>
-      }
-
-      <button type="button" class="start" [disabled]="busy()" (click)="start()">
-        @if (busy()) { Verbinde … }
-        @else if (mode() === 'online') { Raum betreten }
-        @else { Spiel starten }
-      </button>
-
-      <p class="demo-note">
         @if (mode() === 'online') {
-          Das Team ist nach dem Beitritt fest. Der erste im Raum legt ihn an.
-        } @else {
-          Lokale Demo mit 11 Computergegnern, ohne Firebase.
+          <ion-input label="Raumcode" labelPlacement="stacked" fill="outline"
+                     placeholder="z. B. room_mmustermann" [maxlength]="30"
+                     autocapitalize="off" autocomplete="off" [spellcheck]="false"
+                     [value]="roomInput()" (ionInput)="onRoom($event)"></ion-input>
         }
-      </p>
-    </main>
-  }
 
-  @default {
-    <main class="game">
-      @if (syncError(); as msg) {
-        <div class="banner" role="alert">{{ msg }}</div>
-      }
-
-      <header class="top">
-        <div class="brand">⚔️ Tap War <small>{{ roomLabel() }}</small></div>
-        <div class="time" [class.low]="game().remainingMs() < 20000">{{ timeText() }}</div>
-        <div class="scores">
+        <div class="label">Team wählen</div>
+        <div class="teams">
           @for (t of teamIds; track t) {
-            <div class="score" [class.me]="t === game().myTeam()"
-                 [style.background]="colors[t]" [style.color]="texts[t]">
-              <strong>{{ game().scores()[t] }}</strong>
-              <small>{{ game().playersPerTeam()[t] }} 👤</small>
-            </div>
+            <ion-button class="team-btn" [class.selected]="teamInput() === t"
+                        [style.--background]="colors[t]" [style.--color]="texts[t]"
+                        (click)="teamInput.set(t)">
+              {{ names[t] }}
+            </ion-button>
           }
         </div>
-      </header>
 
-      <section class="grid" [style.--n]="gridSize">
-        @for (c of cells(); track c.id) {
-          <button type="button" class="cell"
-                  [class.locked]="c.locked" [class.mine]="c.mine"
-                  [style.background]="c.bg" [style.color]="c.fg"
-                  [attr.aria-label]="'Feld ' + c.id"
-                  (pointerdown)="tap($event, c)">
-            @if (c.locked) { ★ } @else if (c.lead > 0) { {{ c.lead }} }
-          </button>
+        @if (error(); as msg) {
+          <ion-text color="danger"><p class="error" role="alert">{{ msg }}</p></ion-text>
         }
-      </section>
 
-      <footer>
-        Du bist <b [style.color]="colors[game().myTeam()]">{{ names[game().myTeam()] }}</b>
-        · {{ game().myTapCount() }} Tipps · ● = von dir getippt
-      </footer>
-    </main>
+        <ion-button expand="block" size="large" [disabled]="busy()" (click)="start()">
+          @if (busy()) {
+            <ion-spinner name="dots"></ion-spinner>
+          } @else if (mode() === 'online') {
+            Raum betreten
+          } @else {
+            Spiel starten
+          }
+        </ion-button>
 
-    @if (game().phase() === 'ended') {
-      <div class="overlay">
-        <div class="dialog">
-          <h2>Spiel vorbei</h2>
-          <p class="reason">
-            @if (game().endReason() === 'full') {
-              Alle Felder vergeben – vorzeitig beendet
-            } @else {
-              Zeit abgelaufen
-            }
-          </p>
-          <p class="result">{{ resultText() }}</p>
-          <ul>
+        <p class="demo-note">
+          @if (mode() === 'online') {
+            Das Team ist nach dem Beitritt fest. Der erste im Raum legt ihn an.
+          } @else {
+            Lokale Demo mit 11 Computergegnern, ohne Firebase.
+          }
+        </p>
+      </main>
+    } @else {
+      <main class="game">
+        @if (syncError(); as msg) {
+          <div class="banner" role="alert">{{ msg }}</div>
+        }
+
+        <header class="top">
+          <div class="brand">⚔️ Tap War <small>{{ roomLabel() }}</small></div>
+          <div class="time" [class.low]="game().remainingMs() < 20000">{{ timeText() }}</div>
+          <div class="scores">
             @for (t of teamIds; track t) {
-              <li [style.border-left-color]="colors[t]">
-                <span>{{ names[t] }}</span><b>{{ game().scores()[t] }} Felder</b>
-              </li>
+              <div class="score" [class.me]="t === game().myTeam()"
+                   [style.background]="colors[t]" [style.color]="texts[t]">
+                <strong>{{ game().scores()[t] }}</strong>
+                <small>{{ game().playersPerTeam()[t] }} 👤</small>
+              </div>
             }
-          </ul>
-          <button type="button" class="start" (click)="game().reset()">Zur Lobby</button>
+          </div>
+        </header>
+
+        <div class="board">
+          <section class="grid" [style.--n]="gridSize">
+            @for (c of cells(); track c.id) {
+              <button type="button" class="cell"
+                      [class.locked]="c.locked" [class.mine]="c.mine"
+                      [style.background]="c.bg" [style.color]="c.fg"
+                      [attr.aria-label]="'Feld ' + c.id"
+                      (pointerdown)="tap($event, c)">
+                @if (c.locked) { ★ } @else if (c.lead > 0) { {{ c.lead }} }
+              </button>
+            }
+          </section>
         </div>
-      </div>
+
+        <footer>
+          Du bist <b [style.color]="colors[game().myTeam()]">{{ names[game().myTeam()] }}</b>
+          · {{ game().myTapCount() }} Tipps · ● = von dir getippt
+        </footer>
+      </main>
     }
-  }
-}
+
+  </ion-content>
+
+  <!-- Endbildschirm: Vollbild -->
+  <ion-modal class="end-modal" [isOpen]="ended()" [canDismiss]="false" [backdropDismiss]="false">
+    <ng-template>
+      <div class="end">
+        <p class="end-reason">
+          @if (game().endReason() === 'full') {
+            Alle Felder vergeben – vorzeitig beendet
+          } @else {
+            Zeit abgelaufen
+          }
+        </p>
+
+        <h2 class="end-headline">{{ headline() }}</h2>
+
+        <div class="end-banner" [style.background]="winnerBg()" [style.color]="winnerFg()">
+          {{ resultText() }}
+        </div>
+
+        <ul class="end-list">
+          @for (r of ranking(); track r.team) {
+            <li [class.me]="r.team === game().myTeam()">
+              <span class="name">
+                <span class="dot" [style.background]="colors[r.team]"></span>
+                {{ names[r.team] }}
+                @if (r.team === game().myTeam()) { <em>(du)</em> }
+              </span>
+              <span class="bar"><i [style.width.%]="r.pct" [style.background]="colors[r.team]"></i></span>
+              <b>{{ r.fields }}</b>
+            </li>
+          }
+        </ul>
+
+        <ion-button class="end-btn" expand="block" size="large" (click)="game().reset()">
+          Zur Lobby
+        </ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-app>

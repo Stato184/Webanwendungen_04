@@ -1,6 +1,8 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
+import { provideIonicAngular } from '@ionic/angular';
 import { App } from './app/app';
 
-bootstrapApplication(App, appConfig)
-  .catch((err) => console.error(err));
+bootstrapApplication(App, {
+    // 'md' = einheitliches Material-Design auf Android und iOS
+    providers: [provideIonicAngular({ mode: 'md' })],
+}).catch((err) => console.error(err));

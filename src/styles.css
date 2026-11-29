@@ -1,11 +1,28 @@
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Ionic-Basis-Styles (Pflicht). @import-Regeln müssen ganz oben stehen. */
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/palettes/dark.always.css';
+
+/* Eigenes Theme: dunkler Hintergrund, Akzent Violett */
+:root:root {
+  --ion-background-color: #14141c;
+  --ion-text-color: #f2f2f7;
+  --ion-text-color-rgb: 242, 242, 247;
+
+  --ion-color-primary: #7c4dff;
+  --ion-color-primary-rgb: 124, 77, 255;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #6d43e0;
+  --ion-color-primary-tint: #895fff;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
 
 html, body {
-  margin: 0;
-  height: 100%;
   background: #14141c;
-  color: #f2f2f7;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;

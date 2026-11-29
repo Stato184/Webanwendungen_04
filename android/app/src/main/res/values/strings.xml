@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tap War</string>
+    <string name="title_activity_main">Tap War</string>
+    <string name="package_name">com.nambrosi.tapwar</string>
+    <string name="custom_url_scheme">com.nambrosi.tapwar</string>
+</resources>

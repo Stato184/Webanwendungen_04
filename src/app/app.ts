@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  IonApp, IonButton, IonContent, IonInput, IonLabel, IonModal,
+  IonSegment, IonSegmentButton, IonSpinner, IonText,
+} from '@ionic/angular';
 import { DEFAULT_ROOM } from './firebase/firebase.config';
 import { GameApi } from './game/game-api';
 import { LocalGameService } from './game/local-game.service';
@@ -19,6 +23,12 @@ interface Cell {
   fg: string;
 }
 
+interface RankRow {
+  team: number;
+  fields: number;
+  pct: number; // Anteil an allen Feldern in Prozent
+}
+
 type Mode = 'online' | 'local';
 
 const NEUTRAL_BG = '#2a2a38';
@@ -31,6 +41,7 @@ function describeError(e: unknown): string {
   }
   const code = (e as { code?: string }).code ?? '';
   switch (code) {
+    case 'auth/admin-restricted-operation':
     case 'auth/operation-not-allowed':
       return 'Anonyme Anmeldung ist im Firebase-Projekt nicht aktiviert.';
     case 'permission-denied':
@@ -44,11 +55,19 @@ function describeError(e: unknown): string {
   }
 }
 
+function detailValue(e: Event): string {
+  return String((e as CustomEvent<{ value?: string | number | null }>).detail?.value ?? '');
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    IonApp, IonButton, IonContent, IonInput, IonLabel, IonModal,
+    IonSegment, IonSegmentButton, IonSpinner, IonText,
+  ],
 })
 export class App {
   private readonly local = inject(LocalGameService);
@@ -70,6 +89,9 @@ export class App {
   protected readonly teamInput = signal(0);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly inLobby = computed(() => this.game().phase() === 'lobby');
+  protected readonly ended = computed(() => this.game().phase() === 'ended');
 
   protected readonly roomLabel = computed(() =>
     this.mode() === 'online' ? this.online.roomCode() : 'Demo',
@@ -107,12 +129,42 @@ export class App {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   });
 
+  // ---------------------------------------------------------- Endbildschirm
+
   protected readonly resultText = computed(() => {
     const w = this.game().winnerTeams();
     if (w.length === 0) return 'Niemand hat Felder – Unentschieden!';
     if (w.length > 1) return `Unentschieden: ${w.map((t) => TEAM_NAMES[t]).join(' & ')}`;
     return `Team ${TEAM_NAMES[w[0]]} gewinnt!`;
   });
+
+  /** Überschrift aus Sicht des eigenen Teams. */
+  protected readonly headline = computed(() => {
+    const g = this.game();
+    const w = g.winnerTeams();
+    if (w.length === 0 || w.length > 1) return w.includes(g.myTeam()) ? 'Unentschieden' : 'Spiel vorbei';
+    return w[0] === g.myTeam() ? '🏆 Dein Team hat gewonnen!' : 'Dein Team hat verloren';
+  });
+
+  /** Banner in der Farbe des Siegerteams (bei Unentschieden neutral). */
+  protected readonly winnerBg = computed(() => {
+    const w = this.game().winnerTeams();
+    return w.length === 1 ? TEAM_COLORS[w[0]] : NEUTRAL_BG;
+  });
+  protected readonly winnerFg = computed(() => {
+    const w = this.game().winnerTeams();
+    return w.length === 1 ? TEAM_TEXT[w[0]] : '#f2f2f7';
+  });
+
+  /** Teams nach Feldern sortiert, mit Anteil für den Balken. */
+  protected readonly ranking = computed<RankRow[]>(() =>
+    this.game()
+      .scores()
+      .map((fields, team) => ({ team, fields, pct: (fields / (GRID_SIZE * GRID_SIZE)) * 100 }))
+      .sort((a, b) => b.fields - a.fields || a.team - b.team),
+  );
+
+  // ---------------------------------------------------------------- Aktionen
 
   protected async start(): Promise<void> {
     if (this.busy()) return;
@@ -144,12 +196,17 @@ export class App {
     }
   }
 
+  protected onMode(event: Event): void {
+    const v = detailValue(event);
+    if (v === 'online' || v === 'local') this.mode.set(v);
+  }
+
   protected onName(event: Event): void {
-    this.nameInput.set((event.target as HTMLInputElement).value);
+    this.nameInput.set(detailValue(event));
   }
 
   protected onRoom(event: Event): void {
-    this.roomInput.set((event.target as HTMLInputElement).value);
+    this.roomInput.set(detailValue(event));
   }
 
   /** pointerdown statt click: reagiert sofort, ohne Verzögerung. */
