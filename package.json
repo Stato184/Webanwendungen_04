@@ -1,6 +1,10 @@
 {
+
   "name": "webanwendungen-04",
   "version": "0.0.0",
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.6"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -17,6 +21,7 @@
     "@angular/forms": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
+    "firebase": "^13.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// Tap War – Firestore Security Rules
+// - Jeder darf nur den Zähler seines eigenen Teams erhöhen, um 1 bis 10 pro Schreibvorgang
+// - Nach Rundenende sind keine Tipps mehr möglich
+// - Hat ein Team 30 Tipps auf einem Feld, ist es endgültig gesperrt
+// - Teamwechsel ist ausgeschlossen
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /rooms/{roomId} {
+      function myTeamKey() {
+        return 't' + string(get(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid)).data.team);
+      }
+      // Feld gesperrt, sobald ein Team 30 Tipps erreicht hat
+      function isLocked(d) {
+        return d.get('t0', 0) >= 30 || d.get('t1', 0) >= 30 || d.get('t2', 0) >= 30 || d.get('t3', 0) >= 30;
+      }
+      function roundRunning() {
+        return request.time < get(/databases/$(database)/documents/rooms/$(roomId)).data.endsAt;
+      }
+
+      // ---------- Raum ----------
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['createdAt', 'endsAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.endsAt > request.time
+        && request.resource.data.endsAt < request.time + duration.value(4, 'm');
+      allow update, delete: if false;
+
+      // ---------- Spieler ----------
+      match /players/{uid} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'team', 'joinedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 16
+          && request.resource.data.team in [0, 1, 2, 3]
+          && request.resource.data.joinedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // ---------- Felder: t0..t3 = Tipps je Team ----------
+      match /fields/{fieldId} {
+        allow read: if request.auth != null;
+
+        allow create: if request.auth != null
+          && fieldId.matches('^([0-9]|1[01])_([0-9]|1[01])$')        // 0..11
+          && request.resource.data.keys().hasOnly([myTeamKey()])
+          && request.resource.data[myTeamKey()] is int
+          && request.resource.data[myTeamKey()] >= 1
+          && request.resource.data[myTeamKey()] <= 10
+          && roundRunning();
+
+        allow update: if request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([myTeamKey()])
+          && request.resource.data[myTeamKey()] is int
+          && request.resource.data[myTeamKey()] - resource.data.get(myTeamKey(), 0) >= 1
+          && request.resource.data[myTeamKey()] - resource.data.get(myTeamKey(), 0) <= 10
+          && !isLocked(resource.data)
+          && roundRunning();
+
+        allow delete: if false;
+      }
+    }
+  }
+}
