@@ -1,5 +1,5 @@
 /** true = eigenes Test-Projekt, false = gemeinsames Projekt (Abgabe). */
-const USE_OWN_PROJECT = true;
+const USE_OWN_PROJECT = false;
 
 /** Gemeinsames Projekt aus firebasedata.json. */
 const sharedConfig = {

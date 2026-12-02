@@ -106,8 +106,9 @@
 
   </ion-content>
 
-  <!-- Endbildschirm: Vollbild -->
-  <ion-modal class="end-modal" [isOpen]="ended()" [canDismiss]="false" [backdropDismiss]="false">
+  <!-- Endbildschirm: Vollbild. Schließt sich, sobald das Spiel zurückgesetzt wird
+       (Button "Zur Lobby"); schließt der Nutzer es anders (z. B. Zurück-Taste), geht es ebenfalls zur Lobby. -->
+  <ion-modal class="end-modal" [isOpen]="ended()" (didDismiss)="game().reset()">
     <ng-template>
       <div class="end">
         <p class="end-reason">
